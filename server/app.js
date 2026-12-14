@@ -22,27 +22,85 @@ app.use(async (q, r, next) => {
 });
 app.get('/api/health', wrap(async () => { await mongoose.connection.db.admin().ping(); return { database: 'connected' }; }));
 
-app.post('/api/register', wrap(async ({ body: b }) => {
-  if (str(b.password).length < 12) fail('Password kam az kam 12 characters ka ho');
-  const cnic = str(b.cnic).replace(/-/g, '');
-  if (!/^\d{13}$/.test(cnic)) fail('CNIC ke 13 digits likhein');
-  if (!/^data:(image\/(png|jpeg)|application\/pdf);base64,/.test(b.doc) || b.doc.length > 1400000) fail('PDF, JPG ya PNG document (max 1 MB) lagayein');
-  const first = !(await User.exists({}));
-  if (await User.countDocuments({ approved: false }) >= 20) fail('Bohot zyada pending requests hain', 429);
-  await User.create({ username: str(b.username), hash: await bcrypt.hash(str(b.password), 12), name: str(b.name), shop: str(b.shop), mobile: str(b.mobile), address: str(b.address), cnicLast4: cnic.slice(-4), doc: b.doc, approved: first });
-  return { message: first ? 'Account ban gaya. Ab login karein.' : 'Request mil gayi. Approval ka intezar karein.' };
-}));
-app.post('/api/login', wrap(async ({ body: b }) => {
-  const u = await User.findOne({ username: str(b.username).toLowerCase() });
+async function authenticateUser(username, password) {
+  const u = await User.findOne({ username: str(username).toLowerCase() });
   if (u?.lockUntil > Date.now()) fail('Bohot ghalat koshishein. 15 minute baad try karein.', 429);
-  if (!u || !(await bcrypt.compare(str(b.password), u.hash))) {
+  if (!u || !(await bcrypt.compare(str(password), u.hash))) {
     if (u) await User.updateOne({ _id: u._id }, u.fails >= 4 ? { fails: 0, lockUntil: Date.now() + 900000 } : { $inc: { fails: 1 } });
     fail('Username ya password ghalat hai', 401);
   }
   await User.updateOne({ _id: u._id }, { fails: 0, lockUntil: null });
   if (!u.approved) fail('Account abhi approve nahi hua', 403);
+  return u;
+}
+
+async function requireAdmin(q, r, next) {
+  try {
+    const payload = jwt.verify((q.headers.authorization || '').slice(7), process.env.JWT_SECRET);
+    if (payload.role !== 'admin') return r.status(403).json({ error: 'Admin access required' });
+    if (!(await User.exists({ _id: payload.id, role: 'admin', approved: true }))) return r.status(403).json({ error: 'Admin access required' });
+    q.uid = payload.id;
+    next();
+  } catch {
+    r.status(401).json({ error: 'Admin login zaroori hai' });
+  }
+}
+
+const toAdminUser = u => ({
+  _id: u._id,
+  name: u.name,
+  email: u.email || '',
+  username: u.username,
+  shop: u.shop,
+  mobile: u.mobile || '',
+  address: u.address || '',
+  cnicLast4: u.cnicLast4 || '',
+  role: u.role || 'owner',
+  approved: Boolean(u.approved),
+  createdAt: u.createdAt || u._id.getTimestamp()
+});
+
+app.post('/api/register', wrap(async ({ body: b }) => {
+  if (str(b.password).length < 12) fail('Password kam az kam 12 characters ka ho');
+  const email = str(b.email).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Sahi email address likhein');
+  const cnic = str(b.cnic).replace(/-/g, '');
+  if (!/^\d{13}$/.test(cnic)) fail('CNIC ke 13 digits likhein');
+  if (!/^data:(image\/(png|jpeg)|application\/pdf);base64,/.test(b.doc) || b.doc.length > 1400000) fail('PDF, JPG ya PNG document (max 1 MB) lagayein');
+  const first = !(await User.exists({ role: { $ne: 'admin' } }));
+  if (await User.countDocuments({ approved: false, role: { $ne: 'admin' } }) >= 20) fail('Bohot zyada pending requests hain', 429);
+  await User.create({ username: str(b.username), email, hash: await bcrypt.hash(str(b.password), 12), name: str(b.name), shop: str(b.shop), mobile: str(b.mobile), address: str(b.address), cnicLast4: cnic.slice(-4), doc: b.doc, role: 'owner', approved: first });
+  return { message: first ? 'Account ban gaya. Ab login karein.' : 'Request mil gayi. Approval ka intezar karein.' };
+}));
+app.post('/api/login', wrap(async ({ body: b }) => {
+  const u = await authenticateUser(b.username, b.password);
   return { token: jwt.sign({ id: u.id }, process.env.JWT_SECRET, { expiresIn: '8h' }) };
 }));
+
+const adminRouter = express.Router();
+adminRouter.post('/login', wrap(async ({ body: b }) => {
+  const u = await authenticateUser(b.username, b.password);
+  if (u.role !== 'admin') fail('Admin access required', 403);
+  return { token: jwt.sign({ id: u.id, role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '8h' }) };
+}));
+adminRouter.use(requireAdmin);
+adminRouter.get('/users', wrap(async () => {
+  const users = await User.find({}, '-hash -fails -lockUntil -doc').sort('-createdAt -_id');
+  const mapped = users.map(toAdminUser);
+  return { pending: mapped.filter(u => !u.approved), approved: mapped.filter(u => u.approved) };
+}));
+adminRouter.post('/users/:id/approve', wrap(async q => {
+  const res = await User.updateOne({ _id: q.params.id, role: { $ne: 'admin' }, approved: false }, { approved: true });
+  if (!res.matchedCount) fail('Pending user nahi mila', 404);
+  return { ok: true, message: 'User approve ho gaya' };
+}));
+adminRouter.post('/users/:id/reject', wrap(async q => {
+  const res = await User.deleteOne({ _id: q.params.id, role: { $ne: 'admin' }, approved: false });
+  if (!res.deletedCount) fail('Pending user nahi mila', 404);
+  return { ok: true, message: 'Request reject aur delete ho gayi' };
+}));
+adminRouter.use((q, r) => r.status(404).json({ error: 'API route nahi mila' }));
+app.use('/api/admin', adminRouter);
 
 app.use('/api', async (q, r, next) => {
   try { q.uid = jwt.verify((q.headers.authorization || '').slice(7), process.env.JWT_SECRET).id; if (!(await User.exists({ _id: q.uid, approved: true }))) throw 0; next(); }

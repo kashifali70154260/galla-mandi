@@ -7,6 +7,6 @@ main{max-width:960px;margin:auto;padding:16px 16px 90px}a{color:inherit;text-dec
 label{display:block;font-size:12px;font-weight:600;margin-bottom:10px}
 input,select{display:block;width:100%;font:inherit;padding:11px;margin-top:4px;border:1px solid #d5e0d8;border-radius:8px;background:#fff}
 button,.btn{display:inline-block;font:600 14px Inter,sans-serif;padding:12px 16px;border:1px solid #d5e0d8;border-radius:8px;background:#fafcfa;cursor:pointer;margin:0 8px 8px 0;color:#17251d}
-.primary{background:#8fbea0}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #d5e0d8}.row button{margin:0}
+.primary{background:#8fbea0}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #d5e0d8}.row span{min-width:0;overflow-wrap:anywhere}.row button{margin:0}
 nav{position:fixed;bottom:8px;left:8px;right:8px;max-width:928px;margin:auto;border-radius:10px;display:flex;justify-content:space-around;background:#fafcfa;border-top:1px solid #d5e0d8;padding:10px}
 nav a{padding:8px 14px;border-radius:8px}nav .active{background:#d6e7da}.error{color:#a32020}

@@ -1,4 +1,4 @@
 {"name":"galla-mandi","private":true,"type":"module","engines":{"node":">=20.6"},
-"scripts":{"dev":"concurrently \"node --env-file=.env --watch server/dev.js\" \"vite client\"","build":"vite build client"},
+"scripts":{"dev":"concurrently \"node --env-file=.env --watch server/dev.js\" \"vite client\"","build":"vite build client","create-admin":"node --env-file=.env server/create-admin.js"},
 "dependencies":{"bcryptjs":"2.4.3","express":"4.21.2","jsonwebtoken":"9.0.2","mongoose":"8.9.5","react":"18.3.1","react-dom":"18.3.1","react-router-dom":"6.28.1"},
 "devDependencies":{"vite":"6.4.1","@vitejs/plugin-react":"4.3.4","concurrently":"9.1.2"}}

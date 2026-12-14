@@ -3,13 +3,15 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
 import './style.css';
 
-async function api(path, method = 'GET', body) {
-  const res = await fetch('/api/' + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('token') }, body: body && JSON.stringify(body) });
+async function request(path, method = 'GET', body, tokenKey = 'token', expiredTo = '/login?expired', allowAuth401 = false) {
+  const res = await fetch('/api/' + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem(tokenKey) }, body: body && JSON.stringify(body) });
   const data = await res.json().catch(() => ({ error: 'Server se rabta nahi hua' }));
-  if (res.status === 401 && path !== 'login') { localStorage.removeItem('token'); location.href = '/login?expired'; }
+  if ((res.status === 401 || (tokenKey === 'adminToken' && res.status === 403)) && !allowAuth401) { localStorage.removeItem(tokenKey); location.href = expiredTo; }
   if (!res.ok) throw new Error(data.error || 'Error');
   return data;
 }
+const api = (path, method = 'GET', body) => request(path, method, body, 'token', '/login?expired', path === 'login');
+const adminApi = (path, method = 'GET', body) => request(path, method, body, 'adminToken', '/admin/login?expired', path === 'admin/login');
 const pkr = n => 'PKR ' + Math.round(n || 0).toLocaleString('en-PK');
 const sum = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -47,7 +49,7 @@ function Signup() {
   const [first, setFirst] = useState();
   return first
     ? <Public title="Verify your identity"><p>Step 2 of 2. Manual review, no OTP. Only the last 4 CNIC digits are stored.</p><Form key="step2" label="Submit for review" fields={[['cnic', 'CNIC number (XXXXX-XXXXXXX-X)'], ['address', 'Shop address'], ['doc', 'Supporting shop document (max 1 MB)', 'file']]} submit={v => api('register', 'POST', { ...first, ...v })} /></Public>
-    : <Public title="Request owner access"><p>Step 1 of 2.</p><Form key="step1" label="Continue to verification" fields={[['name', 'Owner name'], ['shop', 'Shop name'], ['mobile', 'Mobile number', 'tel'], ['username', 'Unique username'], ['password', 'Strong password (12+ characters)', 'password']]} submit={async v => setFirst(v)} /></Public>;
+    : <Public title="Request owner access"><p>Step 1 of 2.</p><Form key="step1" label="Continue to verification" fields={[['name', 'Owner name'], ['shop', 'Shop name'], ['email', 'Email address', 'email'], ['mobile', 'Mobile number', 'tel'], ['username', 'Unique username'], ['password', 'Strong password (12+ characters)', 'password']]} submit={async v => setFirst(v)} /></Public>;
 }
 const About = () => <Public title="Built for mandi shop owners"><div className="card">A private digital khata and shop-management workspace for grain-market shop owners and Arhtias in Bucheki, District Nankana Sahib, Punjab, Pakistan.</div>{[['One private khata', 'Track party balances, advances and settlements.'], ['Grain tracked by lot', 'Record purchases, sales, deductions and stock loss.'], ['Support', 'Contact details to be published.']].map(([a, b]) => <div className="card" key={a}><h3>{a}</h3>{b}</div>)}<Link className="btn" to="/">Back to home</Link></Public>;
 function Filtered({ query, scoped, version, Rows }) {
@@ -117,4 +119,39 @@ function Calculator({ kgm }) {
   const total = (+v.maund || 0) * kgm + (+v.kg || 0), gross = total / kgm * (+v.rate || 0);
   return <div className="card">{[['maund', 'Maund'], ['kg', 'KG'], ['rate', 'Rate per Maund'], ['less', 'Deductions']].map(([k, n]) => <label key={k}>{n}<input type="number" min="0" onChange={e => set({ ...v, [k]: e.target.value })} /></label>)}<p>Total: {total} KG<br />Gross: {pkr(gross)}<br /><b>Net: {pkr(gross - (+v.less || 0))}</b></p></div>;
 }
-createRoot(document.getElementById('root')).render(<BrowserRouter><Routes><Route path="/" element={<Home />} /><Route path="/login" element={<Login />} /><Route path="/about" element={<About />} /><Route path="/signup" element={<Signup />} /><Route path="/*" element={<Workspace />} /></Routes></BrowserRouter>);
+const fmtDate = d => d ? new Date(d).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+function AdminLogin() {
+  const go = useNavigate();
+  return <><Header to="/" text="Home" /><main><small>Restricted area</small><h1>Admin Login</h1>{location.search === '?expired' && <p className="error">Admin session khatam ho gaya. Dobara login karein.</p>}<Form label="Admin Log in" fields={[['username', 'Admin username'], ['password', 'Password', 'password']]} submit={async v => { localStorage.setItem('adminToken', (await adminApi('admin/login', 'POST', v)).token); go('/admin'); }} /></main></>;
+}
+function AdminDashboard() {
+  const [data, setData] = useState(), [err, setErr] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState('');
+  const load = () => adminApi('admin/users').then(d => { setData(d); setErr(''); }).catch(e => setErr(e.message));
+  useEffect(() => { if (localStorage.getItem('adminToken')) load(); }, []);
+  if (!localStorage.getItem('adminToken')) return <Navigate to="/admin/login" />;
+  const act = async (id, action, name) => {
+    if (action === 'reject' && !confirm(`"${name}" ki request reject karni hai?`)) return;
+    setBusy(id); setMsg('');
+    try { const r = await adminApi(`admin/users/${id}/${action}`, 'POST'); setMsg(r.message || 'Ho gaya'); await load(); }
+    catch (e) { setMsg(e.message); }
+    setBusy('');
+  };
+  return <><Header to="/admin" text="Admin" /><main><small>Admin console</small><h1>User Approvals</h1>
+    <div><button onClick={load}>Refresh</button><button onClick={() => { localStorage.removeItem('adminToken'); location.href = '/admin/login'; }}>Log out</button></div>
+    {msg && <p role="status">{msg}</p>}{err && <p className="error">{err}</p>}
+    {!data ? <p>{err ? '' : 'Loading users...'}</p> : <>
+      <div className="grid"><div className="card">Pending requests<h3>{data.pending.length}</h3></div><div className="card">Approved users<h3>{data.approved.length}</h3></div></div>
+      <h2>Pending Signup Requests</h2>
+      <div className="card">{data.pending.length ? data.pending.map(u => <div className="row" key={u._id}>
+        <span><b>{u.name}</b> (@{u.username})<br /><small>{u.email || 'No email'} | Registered: {fmtDate(u.createdAt)}</small><br /><small>{u.shop} | {u.mobile || '—'} | CNIC ****{u.cnicLast4 || '—'}</small></span>
+        <span><button className="primary" disabled={busy === u._id} onClick={() => act(u._id, 'approve', u.name)}>Approve</button> <button disabled={busy === u._id} onClick={() => act(u._id, 'reject', u.name)}>Reject</button></span>
+      </div>) : 'Abhi koi pending signup request nahi.'}</div>
+      <h2>Approved Users</h2>
+      <div className="card">{data.approved.length ? data.approved.map(u => <div className="row" key={u._id}>
+        <span><b>{u.name}</b> (@{u.username})<br /><small>{u.email || 'No email'} | Registered: {fmtDate(u.createdAt)}</small><br /><small>{u.shop} | Role: {u.role}</small></span>
+        <span>{u.role === 'admin' ? 'Admin' : 'Approved'}</span>
+      </div>) : 'Abhi koi approved user nahi.'}</div>
+    </>}
+  </main></>;
+}
+createRoot(document.getElementById('root')).render(<BrowserRouter><Routes><Route path="/" element={<Home />} /><Route path="/login" element={<Login />} /><Route path="/about" element={<About />} /><Route path="/signup" element={<Signup />} /><Route path="/admin/login" element={<AdminLogin />} /><Route path="/admin" element={<AdminDashboard />} /><Route path="/*" element={<Workspace />} /></Routes></BrowserRouter>);
