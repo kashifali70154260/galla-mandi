@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
 import './style.css';
+import { PageMetadata, PublicAnalytics, trackPublicClick } from './public-analytics.jsx';
 
 async function request(path, method = 'GET', body, tokenKey = 'token', expiredTo = '/login?expired', allowAuth401 = false) {
   const res = await fetch('/api/' + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem(tokenKey) }, body: body && JSON.stringify(body) });
@@ -33,13 +34,14 @@ function Form({ fields, submit, label, initial = {} }) {
   </label>)}<button className="primary" disabled={busy}>{busy ? 'Please wait...' : label}</button><p role="status">{msg}</p></form>;
 }
 
-const Header = ({ to, text }) => <header><b><img src="/logo.png" alt="" />GALLA MANDI</b><Link className="btn" to={to}>{text}</Link></header>;
-const Public = ({ title, children }) => <><Header to="/login" text="Owner Login" /><main><small>Bucheki, Punjab</small><h1>{title}</h1>{children}</main></>;
+const Header = ({ to, text, marketing = false }) => <header><b><img src="/logo.png" alt="" />GALLA MANDI</b>{marketing ? <a className="btn" href={to}>{text}</a> : <Link className="btn" to={to}>{text}</Link>}</header>;
+const Public = ({ title, children, marketing = false }) => <><Header to="/login" text="Owner Login" marketing={marketing} /><main><small>Bucheki, Punjab</small><h1>{title}</h1>{children}</main></>;
 
 function Home() {
-  return <Public title="Bringing Mandi Business to Digital."><p>A private digital khata for grain-market shop owners and Arhtias in Bucheki, District Nankana Sahib, Punjab.</p>
-    <Link className="btn primary" to="/login">Owner Login</Link><Link className="btn" to="/signup">Restricted Sign Up</Link><Link className="btn" to="/about">About</Link>
-    <div className="grid">{[['Digital Khata', 'Track advances, payments and running balances.'], ['Inventory by lot', 'See purchase cost and stock left.'], ['Reporting', 'Review PKR totals.']].map(([a, b]) => <div className="card" key={a}><h3>{a}</h3>{b}</div>)}</div></Public>;
+  return <Public title="Bringing Mandi Business to Digital." marketing><p>A private digital khata for grain-market shop owners and Arhtias in Bucheki, District Nankana Sahib, Punjab.</p>
+    <a className="btn primary" href="/login">Owner Login</a><a className="btn" href="/signup" onClick={() => trackPublicClick('restricted_signup_click')}>Restricted Sign Up</a>
+    <div className="public-links"><a className="btn" href="/pricing">Pricing</a><a className="btn" href="/refund-policy">Refund Policy</a><a className="btn" href="/privacy">Privacy</a><a className="btn" href="/about">About</a></div>
+    <div className="grid home-cards">{[['Digital Khata', 'Track advances, payments and running balances.'], ['Inventory by lot', 'See purchase cost and stock left.'], ['Reporting', 'Review PKR totals.']].map(([a, b]) => <div className="card" key={a}><h3>{a}</h3>{b}</div>)}</div></Public>;
 }
 function Login() {
   const go = useNavigate();
@@ -51,7 +53,32 @@ function Signup() {
     ? <Public title="Verify your identity"><p>Step 2 of 2. Manual review, no OTP. Only the last 4 CNIC digits are stored.</p><Form key="step2" label="Submit for review" fields={[['cnic', 'CNIC number (XXXXX-XXXXXXX-X)'], ['address', 'Shop address'], ['doc', 'Supporting shop document (max 1 MB)', 'file']]} submit={v => api('register', 'POST', { ...first, ...v })} /></Public>
     : <Public title="Request owner access"><p>Step 1 of 2.</p><Form key="step1" label="Continue to verification" fields={[['name', 'Owner name'], ['shop', 'Shop name'], ['email', 'Email address', 'email'], ['mobile', 'Mobile number', 'tel'], ['username', 'Unique username'], ['password', 'Strong password (12+ characters)', 'password']]} submit={async v => setFirst(v)} /></Public>;
 }
-const About = () => <Public title="Built for mandi shop owners"><div className="card">A private digital khata and shop-management workspace for grain-market shop owners and Arhtias in Bucheki, District Nankana Sahib, Punjab, Pakistan.</div>{[['One private khata', 'Track party balances, advances and settlements.'], ['Grain tracked by lot', 'Record purchases, sales, deductions and stock loss.'], ['Support', 'Contact details to be published.']].map(([a, b]) => <div className="card" key={a}><h3>{a}</h3>{b}</div>)}<Link className="btn" to="/">Back to home</Link></Public>;
+const BackHome = () => <a className="btn" href="/">Back to home</a>;
+const WhatsAppButton = () => <a className="btn primary" href="https://wa.me/923019897728" target="_blank" rel="noopener noreferrer" onClick={() => trackPublicClick('whatsapp_click')}>Contact on WhatsApp</a>;
+
+const About = () => <Public title="Built for mandi shop owners" marketing><div className="card">A private digital khata and shop-management workspace for grain-market shop owners and Arhtias in Bucheki, District Nankana Sahib, Punjab, Pakistan.</div>{[['One private khata', 'Track party balances, advances and settlements.'], ['Grain tracked by lot', 'Record purchases, sales, deductions and stock loss.']].map(([a, b]) => <div className="card" key={a}><h3>{a}</h3>{b}</div>)}
+  <div className="card"><h3>Support</h3><p><a href="tel:+923019897728">0301 9897728</a> (call or WhatsApp), Galla Mandi, Bucheki, District Nankana Sahib</p><WhatsAppButton /></div><BackHome /></Public>;
+
+const Pricing = () => <Public title="Pricing" marketing>
+  <p>Choose one plan for your shop.</p>
+  <div className="grid pricing-cards">
+    <section className="card"><h2>One-time plan</h2><p className="plan-price">PKR 15,000 one time</p></section>
+    <section className="card"><h2>Monthly plan</h2><p className="plan-price">PKR 3,000 a month</p></section>
+  </div>
+  <div className="card"><p>Setup and training are included in both plans.</p><p>Payment by bank transfer.</p></div>
+  <a className="btn primary" href="/about">Contact us</a><a className="btn" href="/refund-policy">Refund Policy</a><BackHome />
+</Public>;
+
+const RefundPolicy = () => <Public title="Refund Policy" marketing>
+  <section className="card"><h2>One-time plan</h2><p>Full refund within 7 days of setup if the khata or calculator does not work for the shop.</p></section>
+  <section className="card"><h2>Monthly plan</h2><p>Cancel any time before the renewal date. Used months are not refunded.</p></section>
+  <section className="card"><h2>Data</h2><p>The shop receives a copy of its records before the account is closed.</p></section>
+  <BackHome />
+</Public>;
+
+const Privacy = () => <Public title="Privacy Policy" marketing>
+  <div className="card"><p>Your khata is visible only to your shop. We do not sell or share your records.</p></div><BackHome />
+</Public>;
 function Filtered({ query, scoped, version, Rows }) {
   const [f, set] = useState({}), [list, setList] = useState(), [err, setErr] = useState('');
   useEffect(() => { let on = true; setErr(''); api('entries?' + new URLSearchParams({ ...query, ...f })).then(l => on && setList(l)).catch(e => on && setErr(e.message)); return () => { on = false; }; }, [JSON.stringify(query), f, version]);
@@ -154,4 +181,4 @@ function AdminDashboard() {
     </>}
   </main></>;
 }
-createRoot(document.getElementById('root')).render(<BrowserRouter><Routes><Route path="/" element={<Home />} /><Route path="/login" element={<Login />} /><Route path="/about" element={<About />} /><Route path="/signup" element={<Signup />} /><Route path="/admin/login" element={<AdminLogin />} /><Route path="/admin" element={<AdminDashboard />} /><Route path="/*" element={<Workspace />} /></Routes></BrowserRouter>);
+createRoot(document.getElementById('root')).render(<BrowserRouter><PageMetadata /><PublicAnalytics /><Routes><Route path="/" element={<Home />} /><Route path="/login" element={<Login />} /><Route path="/about" element={<About />} /><Route path="/pricing" element={<Pricing />} /><Route path="/refund-policy" element={<RefundPolicy />} /><Route path="/privacy" element={<Privacy />} /><Route path="/signup" element={<Signup />} /><Route path="/admin/login" element={<AdminLogin />} /><Route path="/admin" element={<AdminDashboard />} /><Route path="/*" element={<Workspace />} /></Routes></BrowserRouter>);
