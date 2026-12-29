@@ -10,3 +10,9 @@ button,.btn{display:inline-block;font:600 14px Inter,sans-serif;padding:12px 16p
 .primary{background:#8fbea0}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #d5e0d8}.row span{min-width:0;overflow-wrap:anywhere}.row button{margin:0}
 nav{position:fixed;bottom:8px;left:8px;right:8px;max-width:928px;margin:auto;border-radius:10px;display:flex;justify-content:space-around;background:#fafcfa;border-top:1px solid #d5e0d8;padding:10px}
 nav a{padding:8px 14px;border-radius:8px}nav .active{background:#d6e7da}.error{color:#a32020}
+
+/* Public pages only: keep the workspace's grids and cards unchanged. */
+.public-links{display:flex;flex-wrap:wrap;margin-bottom:12px}
+.pricing-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.plan-price{font-size:clamp(18px,3vw,26px);font-weight:700}
+@media(max-width:600px){.home-cards,.pricing-cards{grid-template-columns:1fr}}
