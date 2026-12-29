@@ -16,3 +16,9 @@ nav a{padding:8px 14px;border-radius:8px}nav .active{background:#d6e7da}.error{c
 .pricing-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 .plan-price{font-size:clamp(18px,3vw,26px);font-weight:700}
 @media(max-width:600px){.home-cards,.pricing-cards{grid-template-columns:1fr}}
+
+/* Opt-in analytics is limited to marketing pages. */
+.analytics-preferences{position:fixed;z-index:10;bottom:8px;left:12px;right:12px;max-width:928px;margin:auto;padding:14px;border:1px solid #d5e0d8;border-radius:10px;background:#fafcfa;box-shadow:0 4px 20px #17251d24}
+.analytics-preferences p{margin:0 0 10px;line-height:1.5}
+.analytics-preferences button{margin-bottom:0}
+.analytics-preferences a,.policy-link{text-decoration:underline}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
 import './style.css';
-import { PageMetadata, PublicAnalytics, trackPublicClick } from './public-analytics.jsx';
+import { AnalyticsPreferences, PageMetadata, PublicAnalytics, trackPublicClick } from './public-analytics.jsx';
 
 async function request(path, method = 'GET', body, tokenKey = 'token', expiredTo = '/login?expired', allowAuth401 = false) {
   const res = await fetch('/api/' + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem(tokenKey) }, body: body && JSON.stringify(body) });
@@ -77,7 +77,8 @@ const RefundPolicy = () => <Public title="Refund Policy" marketing>
 </Public>;
 
 const Privacy = () => <Public title="Privacy Policy" marketing>
-  <div className="card"><p>Your khata is visible only to your shop. We do not sell or share your records.</p></div><BackHome />
+  <div className="card"><p>Your khata is visible only to your shop. We do not sell or share your records.</p></div>
+  <section className="card"><h2>Website analytics</h2><p>With your permission, we use Google Analytics on public pages to measure visits and link clicks. Google Analytics uses cookies or similar identifiers. Shop records, signup forms, login and private workspace activity are not sent to Google Analytics.</p><p><a className="policy-link" href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses information from sites or apps that use its services</a>.</p><AnalyticsPreferences /></section><BackHome />
 </Public>;
 function Filtered({ query, scoped, version, Rows }) {
   const [f, set] = useState({}), [list, setList] = useState(), [err, setErr] = useState('');
