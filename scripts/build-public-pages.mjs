@@ -10,7 +10,7 @@ function documentFor(path, meta) {
   const head = '<meta name="description" content="' + escape(meta.description) + '">' +
     '<meta name="robots" content="' + (meta.index ? 'index, follow' : 'noindex, nofollow') + '">' +
     (meta.index ? '<link rel="canonical" href="' + SITE_URL + path + '">' : '');
-  return template.replace(/<title>.*?</title>/, title + head);
+  return template.replace(/<title>.*?<\/title>/, title + head);
 }
 
 for (const [path, meta] of Object.entries(PUBLIC_META)) {
