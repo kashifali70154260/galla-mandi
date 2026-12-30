@@ -22,6 +22,23 @@ app.use(async (q, r, next) => {
 });
 app.get('/api/health', wrap(async () => { await mongoose.connection.db.admin().ping(); return { database: 'connected' }; }));
 
+app.post('/api/newsletter', wrap(async q => {
+  const { email, consent, action } = q.body || {};
+  const address = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (address.length > 254 || !/^[a-z0-9_%+'-]+(?:\.[a-z0-9_%+'-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(address))
+    fail('Enter a valid email address.');
+  const list = mongoose.connection.db.collection('newsletter');
+  if (action === 'unsubscribe') {
+    await list.deleteOne({ _id: address });
+  } else {
+    if (action !== 'subscribe' || consent !== true) fail('Please confirm email consent.');
+    await list.updateOne({ _id: address }, {
+      $setOnInsert: { consent: true, subscribedAt: new Date(), source: 'home' }
+    }, { upsert: true });
+  }
+  return { ok: true };
+}));
+
 async function authenticateUser(username, password) {
   const u = await User.findOne({ username: str(username).toLowerCase() });
   if (u?.lockUntil > Date.now()) fail('Bohot ghalat koshishein. 15 minute baad try karein.', 429);
