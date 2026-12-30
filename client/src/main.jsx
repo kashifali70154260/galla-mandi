@@ -37,11 +37,55 @@ function Form({ fields, submit, label, initial = {} }) {
 const Header = ({ to, text, marketing = false }) => <header><b><img src="/logo.png" alt="" />GALLA MANDI</b>{marketing ? <a className="btn" href={to}>{text}</a> : <Link className="btn" to={to}>{text}</Link>}</header>;
 const Public = ({ title, children, marketing = false }) => <><Header to="/login" text="Owner Login" marketing={marketing} /><main><small>Bucheki, Punjab</small><h1>{title}</h1>{children}</main></>;
 
+function Newsletter() {
+  const [remove, setRemove] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  async function submit(e) {
+    e.preventDefault();
+    if (busy) return;
+    const form = e.currentTarget, data = new FormData(form);
+    setBusy(true);
+    setStatus('');
+    try {
+      const res = await fetch('/api/newsletter', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: data.get('email'), consent: data.has('consent'), action: remove ? 'unsubscribe' : 'subscribe' })
+      });
+      if (!res.ok || (await res.json()).ok !== true) {
+        setStatus(res.status === 400 ? 'Check your email address and consent.' : 'Could not save your preference. Please retry.');
+        return;
+      }
+      form.reset();
+      setStatus(remove ? 'You are unsubscribed.' : 'Thank you! You have successfully subscribed.');
+    } catch {
+      setStatus('Could not save your preference. Please retry.');
+    } finally { setBusy(false); }
+  }
+  return <form id="updates" aria-labelledby="updates-title" onSubmit={submit} onChange={() => setStatus('')}>
+    <h2 id="updates-title" style={{marginTop:0}}>{remove ? 'Unsubscribe from Galla Mandi updates' : 'Get Galla Mandi Updates'}</h2>
+    {!remove && <p>Subscribe for free demos, new features and special offers.</p>}
+    <label style={{fontSize:16}}>Email address
+      <input type="email" name="email" autoComplete="email" placeholder="Enter your email address" required maxLength={254} disabled={busy} />
+    </label>
+    {!remove && <label style={{display:'flex',alignItems:'center',gap:8,fontSize:14}}>
+      <input type="checkbox" name="consent" required disabled={busy} style={{width:18,height:18,margin:0,flexShrink:0}} />
+      I agree to receive promotional emails from Galla Mandi.
+    </label>}
+    <button className="primary" disabled={busy}>{busy ? 'Saving...' : remove ? 'Unsubscribe' : 'Subscribe'}</button>
+    <button type="button" disabled={busy} onClick={() => { setRemove(!remove); setStatus(''); }}>{remove ? 'Back to subscribe' : 'Unsubscribe'}</button>
+    <div role="status">{status}</div>
+    {!remove && <small>You can unsubscribe here at any time. <a className="policy-link" href="/privacy">Privacy Policy</a></small>}
+  </form>;
+}
+
 function Home() {
   return <Public title="Bringing Mandi Business to Digital." marketing><p>A private digital khata for grain-market shop owners and Arhtias in Bucheki, District Nankana Sahib, Punjab.</p>
     <a className="btn primary" href="/login">Owner Login</a><a className="btn" href="/signup" onClick={() => trackPublicClick('restricted_signup_click')}>Restricted Sign Up</a>
     <div className="public-links"><a className="btn" href="/pricing">Pricing</a><a className="btn" href="/refund-policy">Refund Policy</a><a className="btn" href="/privacy">Privacy</a><a className="btn" href="/about">About</a></div>
-    <div className="grid home-cards">{[['Digital Khata', 'Track advances, payments and running balances.'], ['Inventory by lot', 'See purchase cost and stock left.'], ['Reporting', 'Review PKR totals.']].map(([a, b]) => <div className="card" key={a}><h3>{a}</h3>{b}</div>)}</div></Public>;
+    <div className="grid home-cards">{[['Digital Khata', 'Track advances, payments and running balances.'], ['Inventory by lot', 'See purchase cost and stock left.'], ['Reporting', 'Review PKR totals.']].map(([a, b]) => <div className="card" key={a}><h3>{a}</h3>{b}</div>)}</div>
+    <Newsletter />
+  </Public>;
 }
 function Login() {
   const go = useNavigate();
