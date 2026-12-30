@@ -22,3 +22,70 @@ nav a{padding:8px 14px;border-radius:8px}nav .active{background:#d6e7da}.error{c
 .analytics-preferences p{margin:0 0 10px;line-height:1.5}
 .analytics-preferences button{margin-bottom:0}
 .analytics-preferences a,.policy-link{text-decoration:underline}
+
+/* Public home only */
+.gm-home{--sage:#6B8E78;--line:#dce5df;background:#F8FAF9;min-height:100vh;color:#151b18;font-family:Inter,"Segoe UI",Arial,sans-serif}
+.gm-home header{background:white;border-color:var(--line);padding:0}
+.gm-home main,.gm-bar{width:min(1080px,92%);margin:auto;padding:0;max-width:none}
+.gm-bar,.gm-bar b,.gm-actions,.gm-links,.gm-button,.gm-location,.gm-fields,.gm-fields label{display:flex;align-items:center;gap:10px}
+.gm-bar{min-height:80px;justify-content:space-between}
+.gm-bar b{font-size:19px;letter-spacing:-.5px;white-space:nowrap}
+.gm-bar img{width:42px}
+.gm-actions,.gm-links,.gm-location{justify-content:center;flex-wrap:wrap}
+.gm-button,.gm-links a{background:white;border:1px solid #d5ded8;font-family:inherit;font-size:15px;font-weight:600;line-height:1.25;color:#212a24;box-shadow:0 1px 2px #13251908}
+.gm-button{margin:0;border-radius:9px;min-height:48px;padding:0 23px;justify-content:center;white-space:nowrap}
+.gm-bar .gm-button{min-height:41px;font-size:14px;padding:0 18px}
+.gm-button.outline{color:#446e54;border-color:var(--sage)}
+.gm-button.solid{background:var(--sage);border-color:var(--sage);color:white;font-weight:700}
+.gm-button:hover,.gm-links a:hover{background:#edf4ef;border-color:var(--sage)}
+.gm-button.solid:hover{background:#476d56}
+.gm-home :focus-visible{outline:3px solid #355f48;outline-offset:3px}
+.gm-hero{text-align:center;padding:clamp(38px,6vh,72px) 0 38px}
+.gm-location{color:#616d66;font-size:14px;gap:6px}
+.gm-location svg,.gm-fields svg{color:var(--sage)}
+.gm-hero h1{margin:16px auto;font-size:clamp(36px,4.35vw,60px);letter-spacing:-.048em;line-height:1.1;color:#101412;text-wrap:balance}
+.gm-home p{color:#59665e;margin:0;line-height:1.55;font-size:15px}
+.gm-hero p{max-width:650px;margin:0 auto 26px;font-size:18px;text-wrap:balance}
+.gm-links{margin-top:21px;gap:8px}
+.gm-links a{border-radius:50px;font-size:13px;padding:8px 16px;color:#44544a;font-weight:500}
+.gm-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.gm-cards article,.gm-home form{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 5px #203b2805;padding:26px}
+.gm-cards span{display:grid;place-items:center;background:#eef5f0;color:#547b61;width:44px;height:44px;border-radius:12px}
+.gm-home h2{font-size:22px;letter-spacing:-.035em;margin:0 0 7px}
+.gm-cards h2{font-size:20px;margin-top:17px}
+.gm-home form{margin:20px 0 0;scroll-margin:18px}
+.gm-home #demo{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:31px 26px}
+.gm-fields label{margin:0;position:relative}
+.gm-fields label svg{position:absolute;left:15px}
+.gm-fields input{height:48px;margin:0;padding-left:42px;font-size:15px;font-weight:400;min-width:260px}
+.gm-button.solid svg{color:white}
+.gm-home main{padding-bottom:70px}
+.gm-home #updates{margin-top:36px}
+.gm-home #updates p,.gm-home #updates label{margin-bottom:14px}
+.gm-home #updates small{color:#59665e;display:block;margin-top:5px}
+.gm-home #updates .primary{background:var(--sage);color:white}
+@media(max-width:980px){
+  .gm-home #demo{align-items:stretch;flex-direction:column}
+  .gm-fields label{flex:1}
+  .gm-cards article{padding:20px}
+}
+@media(max-width:720px){
+  .gm-cards{grid-template-columns:1fr;gap:12px}
+  .gm-bar{flex-wrap:wrap;padding:12px 0}
+  .gm-bar b{font-size:16px;gap:5px}
+  .gm-bar img{width:33px}
+  .gm-bar .gm-button,.gm-actions .gm-button{font-size:13px;padding:0 12px}
+  .gm-hero p{font-size:16px}
+  .gm-links{gap:5px}
+  .gm-links a{font-size:12px;padding:8px 10px}
+  .gm-home #demo,.gm-home #updates{padding:20px}
+  .gm-fields{flex-direction:column;align-items:stretch}
+  .gm-fields input{min-width:0;font-size:16px}
+}
+@media(max-width:480px){
+  .gm-bar{justify-content:center}
+  .gm-bar .gm-actions{width:100%}
+  .gm-bar .gm-button{flex:1}
+  .gm-hero{padding:32px 0 26px}
+  .gm-hero .gm-button svg{display:none}
+}

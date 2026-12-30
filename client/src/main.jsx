@@ -79,13 +79,74 @@ function Newsletter() {
   </form>;
 }
 
+const glyphs = {
+  pin: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+  book: 'M6 3h14v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM4 19a2 2 0 0 1 2-2h14M9 3v14m4-9h3',
+  box: 'm12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12L3 7m9 5 9-5M7.5 4.5l9 5V13',
+  chart: 'M3 3v18h18M8 16v-5m5 5V5m5 11V8',
+  calendar: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm3-3v5m8-5v5M3 10h18m-12 5 2 2 4-4',
+  phone: 'M5 3h3l2 5-2 2a16 16 0 0 0 6 6l2-2 5 2v3q0 2-2 2A18 18 0 0 1 3 5q0-2 2-2Z',
+  arrow: 'M4 12h16m-6-6 6 6-6 6'
+};
+function Mark({ name, size = 20 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={glyphs[name]} /></svg>;
+}
+
+function Demo() {
+  function requestDemo(e) {
+    e.preventDefault();
+    const input = e.currentTarget.elements.phone;
+    const number = input.value.replace(/[ ()-]/g, '');
+    if (!/^(?:03\d{9}|923\d{9}|\+[1-9]\d{7,14})$/.test(number)) {
+      input.setCustomValidity('Enter a Pakistani mobile number (03XXXXXXXXX) or use + and your country code.');
+      input.reportValidity();
+      return;
+    }
+    const message = 'Assalam-o-Alaikum! I would like to book a free live demo of Galla Mandi. My WhatsApp number is ' + number + '.';
+    trackPublicClick('whatsapp_click');
+    window.open('https://wa.me/923019897728?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+  }
+  return <form id="demo" aria-labelledby="demo-title" onSubmit={requestDemo}>
+    <div><h2 id="demo-title">Book Your Free Live Demo</h2>
+      <p id="demo-help">Send your request on WhatsApp to arrange a time.</p></div>
+    <div className="gm-fields">
+      <label><Mark name="phone" size={18} /><input type="tel" name="phone" autoComplete="tel" required maxLength={24} placeholder="Enter WhatsApp Number" aria-label="Enter WhatsApp Number" aria-describedby="demo-help" onInput={e => e.target.setCustomValidity('')} /></label>
+      <button className="gm-button solid">Request Demo <Mark name="arrow" size={17} /></button>
+    </div>
+  </form>;
+}
+
 function Home() {
-  return <Public title="Bringing Mandi Business to Digital." marketing><p>A private digital khata for grain-market shop owners and Arhtias in Bucheki, District Nankana Sahib, Punjab.</p>
-    <a className="btn primary" href="/login">Owner Login</a><a className="btn" href="/signup" onClick={() => trackPublicClick('restricted_signup_click')}>Restricted Sign Up</a>
-    <div className="public-links"><a className="btn" href="/pricing">Pricing</a><a className="btn" href="/refund-policy">Refund Policy</a><a className="btn" href="/privacy">Privacy</a><a className="btn" href="/about">About</a></div>
-    <div className="grid home-cards">{[['Digital Khata', 'Track advances, payments and running balances.'], ['Inventory by lot', 'See purchase cost and stock left.'], ['Reporting', 'Review PKR totals.']].map(([a, b]) => <div className="card" key={a}><h3>{a}</h3>{b}</div>)}</div>
-    <Newsletter />
-  </Public>;
+  useEffect(() => {
+    if (location.hash === '#updates' || location.hash === '#demo') document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, []);
+  return <div className="gm-home">
+    <header><div className="gm-bar">
+      <b><img src="/logo.png" alt="" />GALLA MANDI</b>
+      <div className="gm-actions"><a className="gm-button outline" href="#demo">Book Free Demo</a><a className="gm-button" href="/login">Owner Login</a></div>
+    </div></header>
+    <main>
+      <section className="gm-hero">
+        <div className="gm-location"><Mark name="pin" size={16} />Bucheki, Punjab</div>
+        <h1>Bringing Mandi Business to Digital.</h1>
+        <p>A private digital khata for grain-market shop owners and Arhtias in Bucheki, District Nankana Sahib, Punjab.</p>
+        <div className="gm-actions">
+          <a className="gm-button solid" href="#demo"><Mark name="calendar" size={18} />Book Free Demo</a>
+          <a className="gm-button" href="/signup" onClick={() => trackPublicClick('restricted_signup_click')}>Restricted Sign Up</a>
+        </div>
+        <div className="gm-links"><a href="/pricing">Pricing</a><a href="/refund-policy">Refund Policy</a><a href="/privacy">Privacy</a><a href="/about">About</a></div>
+      </section>
+      <div className="gm-cards">
+        {[
+          ['book', 'Digital Khata', 'Track advances, payments and running balances.'],
+          ['box', 'Inventory by lot', 'Check purchase costs and see how much stock remains in each lot.'],
+          ['chart', 'Reporting', 'Review your shop’s totals in PKR.']
+        ].map(([icon, title, text]) => <article key={icon}><span><Mark name={icon} size={23} /></span><h2>{title}</h2><p>{text}</p></article>)}
+      </div>
+      <Demo />
+      <Newsletter />
+    </main>
+  </div>;
 }
 function Login() {
   const go = useNavigate();
